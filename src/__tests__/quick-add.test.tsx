@@ -20,7 +20,10 @@ vi.mock("@tau/plugins", () => ({
   }),
   useI18n: () => ({
     locale: "zh-CN",
-    t: (key: string) => (zhCN as Record<string, string>)[key] ?? key,
+    t: (key: string, values?: Record<string, string | number>) => {
+      const template = (zhCN as Record<string, string>)[key] ?? key;
+      return values ? template.replace(/\{\{(\w+)\}\}/g, (_, k) => String(values[k] ?? "")) : template;
+    },
     resolve: (value: unknown) => String(value),
   }),
 }));
@@ -95,4 +98,51 @@ describe("一句话记账的提交时间", () => {
       expect(addTx).toHaveBeenCalledWith({ date, time, cents, category, note, recurringId: null });
     }
   );
+
+  // 回归：在月历选中历史日期后输入一句话记账，必须记入所选日期而不是今天
+  it("历史补录使用选中的日期保存", async () => {
+    vi.setSystemTime(new Date(2026, 9, 31, 20, 28));
+    await act(async () => {
+      root.render(<QuickAdd today="2026-10-31" date="2026-10-15" config={config} stat={stat} />);
+    });
+    const input = container.querySelector<HTMLInputElement>('input[aria-label^="补记"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "午饭 牛肉面 28");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="记下"]')!.click();
+    });
+    expect(addTx).toHaveBeenCalledWith({
+      date: "2026-10-15",
+      time: "12:00",
+      cents: 2800,
+      category: "food",
+      note: "午饭 牛肉面",
+      recurringId: null,
+    });
+  });
+
+  it("选中历史日期时，句子显式写「昨天」仍以句子为准", async () => {
+    vi.setSystemTime(new Date(2026, 9, 31, 20, 28));
+    await act(async () => {
+      root.render(<QuickAdd today="2026-10-31" date="2026-10-15" config={config} stat={stat} />);
+    });
+    const input = container.querySelector<HTMLInputElement>('input[aria-label^="补记"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "昨天 打车 30");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="记下"]')!.click();
+    });
+    expect(addTx).toHaveBeenCalledWith({
+      date: "2026-10-30",
+      time: "12:00",
+      cents: 3000,
+      category: "trans",
+      note: "打车",
+      recurringId: null,
+    });
+  });
 });

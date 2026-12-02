@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@tau/plugins";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { cn } from "@tau/ui";
-import { addMonths, monthOf, type Category, type Tx } from "../../data/model";
+import { addMonths, type Category, type Tx } from "../../data/model";
 import type { DayStat, MonthStat } from "../../data/stats";
 import { useRuntime } from "../../runtime";
 import { messages } from "../../i18n";
@@ -203,14 +203,14 @@ export function CalendarView({
           ))}
           {!dayTxs.length && <p className="ex:text-ink-3 ex:py-5 ex:text-center ex:text-[12.5px]">{t("calendar.emptyDay")}</p>}
         </div>
-        {day && monthOf(day) === current && (
+        {day && (
           <PrimaryButton
             ghost
             className="ex:mt-2.5"
             onClick={() => {
-              const offset = day === today ? "" : dayOffsetWord(day, today);
+              const target = day;
               setDay(null);
-              void pages.main?.open({ add: offset });
+              void pages.main?.open(target === today ? { add: true } : { add: true, date: target });
             }}
           >
             <Plus />
@@ -221,12 +221,6 @@ export function CalendarView({
       <TxSheet tx={editing} categories={categories} today={today} spentOf={spentOf} onClose={() => setEditing(null)} />
     </div>
   );
-}
-
-/** 一句话记账只认「昨天 / 前天」；更早的日子先记到今天，再在编辑面板改日期。前缀词是解析语法，保持简体中文 */
-function dayOffsetWord(day: string, today: string): string {
-  const diff = Math.round((new Date(`${today}T00:00`).getTime() - new Date(`${day}T00:00`).getTime()) / 86_400_000);
-  return diff === 1 ? "昨天 " : diff === 2 ? "前天 " : "";
 }
 
 function Cell({

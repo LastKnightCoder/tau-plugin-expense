@@ -1,5 +1,5 @@
 /**
- * 一句话记账：输入「午饭 牛肉面 28」，即时识别金额和分类，预览记下后这个分类和本月还剩多少，回车记下。
+ * 一句话记账：输入「午饭 牛肉面 28」，即时识别金额和分类，预览记下后这个分类和本月还剩多少，回车记入指定日期（默认今天）。
  * 认不出分类时让用户点一下，也可以点「AI 归类」；保存时记住这句备注对应的分类，下次自动带出。
  * 页面与首页卡片共用。
  */
@@ -14,16 +14,19 @@ import { parseLine } from "../data/parse";
 import type { MonthStat } from "../data/stats";
 import { EXPENSE_KEY, useRuntime } from "../runtime";
 import { messages, type MessageKey } from "../i18n";
-import { CategoryIcon, categoryColor, yuan } from "./bits";
+import { CategoryIcon, categoryColor, dayLabel, yuan } from "./bits";
 import { useAliases } from "./queries";
 
 export function QuickAdd({
   today,
+  date,
   config,
   stat,
   examples = [],
 }: {
   today: string;
+  /** 历史补录日期；缺省仍在提交时取当前本地日期，句子显式写「昨天 / 前天」时以句子为准 */
+  date?: string;
   config: Config;
   /** 今天所在月的统计，用来预览余额 */
   stat: MonthStat;
@@ -47,7 +50,7 @@ export function QuickAdd({
   const category = picked ?? draft?.category ?? null;
   const cat = config.categories.find(c => c.id === category) ?? null;
   const valid = draft != null && draft.cents != null && cat != null;
-  const date = addDays(today, draft?.dayOffset ?? 0);
+  const previewDate = draft?.dayOffset ? addDays(today, draft.dayOffset) : (date ?? today);
 
   const change = (value: string) => {
     requestRef.current?.abort();
@@ -81,11 +84,18 @@ export function QuickAdd({
     setSaving(true);
     try {
       const now = new Date();
-      await data.addTx({ date: addDays(dateKey(now), draft.dayOffset), time: draft.dayOffset ? "12:00" : timeKey(now), cents: draft.cents!, category: cat.id, note: draft.note, recurringId: null });
+      const nowDate = dateKey(now);
+      const txDate = draft.dayOffset ? addDays(nowDate, draft.dayOffset) : (date ?? nowDate);
+      const txTime = txDate !== nowDate ? "12:00" : timeKey(now);
+      await data.addTx({ date: txDate, time: txTime, cents: draft.cents!, category: cat.id, note: draft.note, recurringId: null });
       // 手动选过（含 AI 归类）才记住，关键词识别的不占记忆；记不住不影响这笔已经记下
       if (draft.note && picked != null) await data.rememberAlias(draft.note, cat.id).catch(() => undefined);
       if (context.signal.aborted) return;
-      toast.success(t("quick.saved", { name: draft.note || cat.name, amount: yuan(draft.cents!) }));
+      toast.success(
+        txDate !== nowDate
+          ? t("quick.savedBackfill", { day: dayLabel(t, txDate), name: draft.note || cat.name, amount: yuan(draft.cents!) })
+          : t("quick.saved", { name: draft.note || cat.name, amount: yuan(draft.cents!) })
+      );
       setText("");
       setPick(null);
       await client.invalidateQueries({ queryKey: EXPENSE_KEY });
@@ -98,7 +108,7 @@ export function QuickAdd({
   };
 
   const catStat = cat ? stat.categories.find(c => c.id === cat.id) : null;
-  const sameMonth = date.slice(0, 7) === stat.month;
+  const sameMonth = previewDate.slice(0, 7) === stat.month;
   const catAfter = catStat && draft?.cents != null ? catStat.spent + draft.cents : null;
   const left = draft?.cents != null ? stat.budget - stat.total - draft.cents : null;
 
@@ -120,8 +130,8 @@ export function QuickAdd({
               change("");
             }
           }}
-          placeholder={t("quick.placeholder")}
-          aria-label={t("quick.aria")}
+          placeholder={date ? t("quick.placeholderBackfill") : t("quick.placeholder")}
+          aria-label={date ? t("quick.ariaBackfill", { day: dayLabel(t, date) }) : t("quick.aria")}
           className="ex:text-tau-body ex:placeholder:text-ink-3 ex:min-w-0 ex:flex-1 ex:bg-transparent ex:outline-none"
         />
         <IconButton aria-label={t("quick.submitAria")} disabled={!valid || saving} onClick={() => void submit()}>
@@ -134,11 +144,13 @@ export function QuickAdd({
           <div className="ex:flex ex:items-center ex:gap-2">
             {cat ? <CategoryIcon category={cat} size="sm" /> : <span className="ex:size-[18px] ex:rounded-full ex:shadow-[inset_0_0_0_1px_var(--tau-line-1)]" />}
             <span className="ex:min-w-0 ex:flex-1 ex:truncate">
-              {draft.dayOffset !== 0 && (
+              {draft.dayOffset !== 0 ? (
                 <span className="ex:text-ink-3">
                   {t("quick.dayPrefix", { day: draft.dayOffset === -1 ? t("date.yesterday") : t("date.dayBefore") })}
                 </span>
-              )}
+              ) : date ? (
+                <span className="ex:text-ink-3">{t("quick.dayPrefix", { day: dayLabel(t, date) })}</span>
+              ) : null}
               {draft.note || <span className="ex:text-ink-3">{t("quick.noNote")}</span>}
             </span>
             {draft.cents == null ? (

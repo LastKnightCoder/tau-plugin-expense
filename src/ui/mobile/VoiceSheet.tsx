@@ -14,7 +14,7 @@ import type { MonthStat } from "../../data/stats";
 import { splitSpeech, type VoiceItem } from "../../data/voice";
 import { useRuntime } from "../../runtime";
 import { messages, type MessageKey } from "../../i18n";
-import { yuan } from "../bits";
+import { dayLabel, yuan } from "../bits";
 import { useAliases } from "../queries";
 import { PartialAddError, addTxs } from "./actions";
 import { AmountDisplay, AmountPad, CatIcon, CategoryGrid, PrimaryButton } from "./parts";
@@ -22,6 +22,8 @@ import { Sheet } from "./Sheet";
 
 export interface VoiceRequest {
   text: string;
+  /** 历史补录日期；缺省取提交时的本地日期 */
+  date?: string;
 }
 
 type Phase = { state: "organizing" } | { state: "ready"; advice: string } | { state: "local"; key: MessageKey };
@@ -82,17 +84,21 @@ export function VoiceSheet({ request, config, stat, onClose }: { request: VoiceR
     setSaving(true);
     try {
       const now = new Date();
+      const nowDate = dateKey(now);
       await addTxs(
         runtime,
         client,
-        items.map(item => ({
-          date: addDays(dateKey(now), item.dayOffset),
-          time: item.dayOffset ? "12:00" : timeKey(now),
-          cents: item.cents!,
-          category: item.category,
-          note: item.note,
-          remember: item.source === "ai" || item.source === "picked",
-        }))
+        items.map(item => {
+          const txDate = item.dayOffset ? addDays(nowDate, item.dayOffset) : (request.date ?? nowDate);
+          return {
+            date: txDate,
+            time: txDate !== nowDate ? "12:00" : timeKey(now),
+            cents: item.cents!,
+            category: item.category,
+            note: item.note,
+            remember: item.source === "ai" || item.source === "picked",
+          };
+        })
       );
       toast.success(t("voice.savedToast", { count: items.length, amount: yuan(total) }));
       onClose();
@@ -152,7 +158,13 @@ export function VoiceSheet({ request, config, stat, onClose }: { request: VoiceR
                     {item.cents == null
                       ? t("voice.noAmount")
                       : [
-                          item.dayOffset === -1 ? t("date.yesterday") : item.dayOffset === -2 ? t("date.dayBefore") : t("date.today"),
+                          item.dayOffset === -1
+                            ? t("date.yesterday")
+                            : item.dayOffset === -2
+                              ? t("date.dayBefore")
+                              : request?.date
+                                ? dayLabel(t, request.date)
+                                : t("date.today"),
                           cat?.name,
                           item.source === "ai" ? t("voice.aiTag") : null,
                         ]

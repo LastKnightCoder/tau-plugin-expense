@@ -27,10 +27,13 @@ export interface LogBarHandle {
 }
 
 const EXAMPLES = ["奶茶 18", "打车回家 36", "昨天 份子钱 600"];
+const BACKFILL_EXAMPLES = ["奶茶 18", "打车回家 36"];
 
 export function LogBar({
   ref,
   today,
+  date,
+  onClearDate,
   config,
   stat,
   recent,
@@ -39,6 +42,9 @@ export function LogBar({
 }: {
   ref?: Ref<LogBarHandle>;
   today: string;
+  /** 历史补录日期；缺省仍在提交时取当前本地日期，句子显式写「昨天 / 前天」时以句子为准 */
+  date?: string;
+  onClearDate?(): void;
   config: Config;
   /** 今天所在月的统计 */
   stat: MonthStat;
@@ -65,7 +71,7 @@ export function LogBar({
   const picked = pick && draft && pick.note === draft.note ? pick.category : null;
   const category = picked ?? draft?.category ?? null;
   const cat = config.categories.find(c => c.id === category) ?? null;
-  const date = addDays(today, draft?.dayOffset ?? 0);
+  const previewDate = draft?.dayOffset ? addDays(today, draft.dayOffset) : (date ?? today);
 
   const change = (value: string) => {
     requestRef.current?.abort();
@@ -109,10 +115,13 @@ export function LogBar({
     setSaving(true);
     try {
       const now = new Date();
+      const nowDate = dateKey(now);
+      const txDate = draft.dayOffset ? addDays(nowDate, draft.dayOffset) : (date ?? nowDate);
+      const txTime = txDate !== nowDate ? "12:00" : timeKey(now);
       const [tx] = await addTxs(runtime, client, [
         {
-          date: addDays(dateKey(now), draft.dayOffset),
-          time: draft.dayOffset ? "12:00" : timeKey(now),
+          date: txDate,
+          time: txTime,
           cents: draft.cents,
           category: target,
           note: draft.note,
@@ -122,8 +131,12 @@ export function LogBar({
       ]);
       if (context.signal.aborted) return;
       const name = config.categories.find(c => c.id === target)?.name ?? t("common.otherCategory");
-      const after = catLeft(target, draft.cents);
-      const parts = [t("logbar.saved", { name: draft.note || name, amount: yuan(draft.cents) })];
+      const after = catLeft(target, draft.cents, txDate);
+      const parts = [
+        txDate !== nowDate
+          ? t("quick.savedBackfill", { day: dayLabel(t, txDate), name: draft.note || name, amount: yuan(draft.cents) })
+          : t("logbar.saved", { name: draft.note || name, amount: yuan(draft.cents) }),
+      ];
       if (after != null)
         parts.push(
           after < 0
@@ -143,9 +156,9 @@ export function LogBar({
   };
 
   // 记下后这一类本月还剩多少（只在记到本月时算）
-  const catLeft = (id: string, cents: number) => {
+  const catLeft = (id: string, cents: number, txDate: string) => {
     const c = config.categories.find(x => x.id === id);
-    if (!c || c.budget <= 0 || monthOf(date) !== stat.month) return null;
+    if (!c || c.budget <= 0 || monthOf(txDate) !== stat.month) return null;
     const spent = stat.categories.find(x => x.id === id)?.spent ?? 0;
     return c.budget - spent - cents;
   };
@@ -163,7 +176,7 @@ export function LogBar({
     }
     return out;
   }, [recent]);
-  const chipList = chips.length ? chips : EXAMPLES;
+  const chipList = chips.length ? chips : date ? BACKFILL_EXAMPLES : EXAMPLES;
   const showPreview = draft != null && focused;
 
   return (
@@ -175,7 +188,7 @@ export function LogBar({
           draft={draft}
           cat={cat}
           config={config}
-          date={date}
+          date={previewDate}
           today={today}
           stat={stat}
           source={picked != null ? "picked" : draft.source}
@@ -185,20 +198,36 @@ export function LogBar({
           onClassify={() => void classify()}
           onOpenAI={() => void context.ai.openSettings()}
         />
-      ) : !text ? (
-        <div className="ex:scrollbar-none ex:-mx-3 ex:mb-2 ex:flex ex:gap-1.5 ex:overflow-x-auto ex:px-3" data-no-tab-swipe>
-          {chipList.map(note => (
-            <button
-              key={note}
-              type="button"
-              onClick={() => fill(chips.length ? `${note} ` : note)}
-              className="ex:bg-surface ex:text-ink-2 ex:flex ex:h-[30px] ex:shrink-0 ex:items-center ex:rounded-full ex:px-3 ex:text-[12.5px] ex:shadow-[inset_0_0_0_1px_var(--tau-line-1)] ex:active:bg-press"
-            >
-              {note}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      ) : (
+        <>
+          {date && (
+            <div className="ex:text-ink-2 ex:mb-2 ex:flex ex:items-center ex:gap-1.5 ex:px-1 ex:text-[12px]">
+              <Calendar className="ex:text-accent-text ex:size-3.5 ex:shrink-0" />
+              <span>{t("quick.logBackfill", { day: dayLabel(t, date) })}</span>
+              <span className="ex:flex-1" />
+              {onClearDate && (
+                <button type="button" onClick={onClearDate} className="ex:text-accent-text ex:font-medium">
+                  {t("quick.backToToday")}
+                </button>
+              )}
+            </div>
+          )}
+          {!text && (
+            <div className="ex:scrollbar-none ex:-mx-3 ex:mb-2 ex:flex ex:gap-1.5 ex:overflow-x-auto ex:px-3" data-no-tab-swipe>
+              {chipList.map(note => (
+                <button
+                  key={note}
+                  type="button"
+                  onClick={() => fill(chips.length ? `${note} ` : note)}
+                  className="ex:bg-surface ex:text-ink-2 ex:flex ex:h-[30px] ex:shrink-0 ex:items-center ex:rounded-full ex:px-3 ex:text-[12.5px] ex:shadow-[inset_0_0_0_1px_var(--tau-line-1)] ex:active:bg-press"
+                >
+                  {note}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
 
       <div className="ex:bg-surface ex:shadow-float ex:flex ex:min-h-[52px] ex:items-center ex:gap-1.5 ex:rounded-[24px] ex:py-1.5 ex:pr-1.5 ex:pl-4">
         <input
@@ -215,7 +244,7 @@ export function LogBar({
             }
           }}
           placeholder={t("logbar.placeholder")}
-          aria-label={t("quick.aria")}
+          aria-label={date ? t("quick.ariaBackfill", { day: dayLabel(t, date) }) : t("quick.aria")}
           className="ex:placeholder:text-ink-3 ex:min-w-0 ex:flex-1 ex:bg-transparent ex:text-[15px] ex:outline-none"
         />
         {text.trim() ? (
@@ -293,6 +322,12 @@ function Preview({
       <>
         <Calendar className="ex:size-[11px]" />
         {t("quick.dayPrefix", { day: `${dayWord} · ${dayLabel(t, date)}` })}
+        {cat ? ` · ${cat.name}` : ""}
+      </>
+    ) : date !== today ? (
+      <>
+        <Calendar className="ex:size-[11px]" />
+        {dayLabel(t, date)}
         {cat ? ` · ${cat.name}` : ""}
       </>
     ) : !cat ? (

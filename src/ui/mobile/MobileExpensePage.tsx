@@ -38,9 +38,19 @@ export function MobileExpensePage({ params, pageContext }: PluginPageProps) {
   const [dayLimit, setDayLimit] = useState(2);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [heroHidden, setHeroHidden] = useState(false);
+  const dateParam =
+    typeof params.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.date) && params.date <= today ? params.date : null;
+  const [backfillDate, setBackfillDate] = useState<string | null>(() => (dateParam && dateParam !== today ? dateParam : null));
+  const lastDateParamRef = useRef(dateParam);
   const logRef = useRef<LogBarHandle>(null);
   const handledAddRef = useRef(false);
   const heroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (dateParam === lastDateParamRef.current) return;
+    lastDateParamRef.current = dateParam;
+    setBackfillDate(dateParam && dateParam !== today ? dateParam : null);
+  }, [dateParam, today]);
 
   const ready = query.data != null;
   // 入口动作只在本实例执行一次；重新打开自身会新增历史，返回时又触发入口动作。
@@ -165,10 +175,12 @@ export function MobileExpensePage({ params, pageContext }: PluginPageProps) {
           <LogBar
             ref={logRef}
             today={today}
+            date={backfillDate ?? undefined}
+            onClearDate={() => setBackfillDate(null)}
             config={config}
             stat={stat}
             recent={derived.recent}
-            onVoice={text => setVoice({ text })}
+            onVoice={text => setVoice({ text, date: backfillDate ?? undefined })}
             onSaved={flash}
           />
         </div>

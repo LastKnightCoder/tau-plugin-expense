@@ -23,6 +23,7 @@ import { Summary } from "./Summary";
 import { TxList } from "./TxList";
 
 const EXAMPLES = ["奶茶 18", "打车回家 36", "淘宝买了个台灯 129", "昨天 份子钱 600"];
+const BACKFILL_EXAMPLES = ["奶茶 18", "打车回家 36", "淘宝买了个台灯 129"];
 
 export function ExpensePage({ params, pageContext }: PluginPageProps) {
   const { pages } = useRuntime();
@@ -50,6 +51,7 @@ export function ExpensePage({ params, pageContext }: PluginPageProps) {
   const ready = query.data != null;
   useEffect(() => {
     if (!focusAdd || !ready) return;
+    setDay(null);
     addRef.current?.querySelector("input")?.focus();
     void pages.main?.open({});
   }, [focusAdd, ready, pages]);
@@ -92,6 +94,7 @@ export function ExpensePage({ params, pageContext }: PluginPageProps) {
   const { stat, config, txs } = query.data;
   const { nowStat } = derived;
   const isNow = month === current;
+  const backfillDate = day && day !== today ? day : null;
   const filterCat = category ? config.categories.find(c => c.id === category) : null;
 
   const goMonth = (next: string) => {
@@ -170,12 +173,26 @@ export function ExpensePage({ params, pageContext }: PluginPageProps) {
               <div className="ex:flex ex:min-w-0 ex:flex-col ex:gap-3.5">
                 <Card className="ex:px-4 ex:pt-3.5 ex:pb-3">
                   <div className="ex:text-ink-3 ex:mb-2.5 ex:flex ex:items-center ex:text-[12px]">
-                    {t("quick.oneLine")}
+                    {backfillDate ? t("quick.logBackfill", { day: dayLabel(t, backfillDate) }) : t("quick.oneLine")}
                     <span className="ex:flex-1" />
-                    {dayLabel(t, today)} {time}
+                    {backfillDate ? (
+                      <button type="button" onClick={() => setDay(null)} className="ex:text-accent-text ex:font-medium">
+                        {t("quick.backToToday")}
+                      </button>
+                    ) : (
+                      <>
+                        {dayLabel(t, today)} {time}
+                      </>
+                    )}
                   </div>
                   <div ref={addRef}>
-                    <QuickAdd today={today} config={config} stat={nowStat} examples={EXAMPLES} />
+                    <QuickAdd
+                      today={today}
+                      date={backfillDate ?? undefined}
+                      config={config}
+                      stat={nowStat}
+                      examples={backfillDate ? BACKFILL_EXAMPLES : EXAMPLES}
+                    />
                   </div>
                 </Card>
                 <TxList
