@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SendHorizontal, Sparkles } from "lucide-react";
 import { Button, IconButton, Spinner, cn, toast } from "@tau/ui";
 import { useI18n } from "@tau/plugins";
-import { aiErrorKey, needsSetup } from "../ai";
+import { aiErrorKey, isAIAvailable, needsSetup } from "../ai";
 import { addDays, dateKey, formatYuan, timeKey, type Config } from "../data/model";
 import { parseLine } from "../data/parse";
 import type { MonthStat } from "../data/stats";
@@ -194,7 +194,7 @@ export function QuickAdd({
           ) : !cat ? (
             <div className="ex:text-ink-3 ex:flex ex:items-center ex:gap-2 ex:text-[12px]">
               {t("quick.unknownCat")}
-              {draft.note && (
+              {draft.note && isAIAvailable(context.ai) && (
                 <Button size="sm" variant="ghost" icon={classifying ? undefined : Sparkles} loading={classifying} onClick={() => void classify()}>
                   {t("quick.aiClassify")}
                 </Button>

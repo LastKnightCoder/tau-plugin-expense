@@ -18,7 +18,7 @@
     }
   },
   "permissions": ["ai:chat", "speech:input"],
-  "version": "0.2.10",
+  "version": "0.2.11",
   "targets": {
     "desktop": {
       "minAppVersion": "0.68.0"

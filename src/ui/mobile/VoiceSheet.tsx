@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Info, Sparkles, X } from "lucide-react";
 import { useI18n } from "@tau/plugins";
 import { cn, toast } from "@tau/ui";
-import { aiErrorKey } from "../../ai";
+import { aiErrorKey, isAIAvailable } from "../../ai";
 import { addDays, dateKey, formatYuan, parseYuan, timeKey, type Config } from "../../data/model";
 import type { MonthStat } from "../../data/stats";
 import { splitSpeech, type VoiceItem } from "../../data/voice";
@@ -39,12 +39,17 @@ export function VoiceSheet({ request, config, stat, onClose }: { request: VoiceR
   const [saving, setSaving] = useState(false);
   const touched = useRef(false);
 
+  const aiAvailable = isAIAvailable(runtime.context.ai);
   useEffect(() => {
     if (!request) return;
     setItems(splitSpeech(request.text, config.categories, aliases.data ?? {}));
-    setPhase({ state: "organizing" });
     setEditing(null);
     touched.current = false;
+    if (!aiAvailable) {
+      setPhase({ state: "ready", advice: "" });
+      return;
+    }
+    setPhase({ state: "organizing" });
     const controller = new AbortController();
     const tight = stat.categories
       .filter(c => c.status !== "ok")
@@ -193,21 +198,25 @@ export function VoiceSheet({ request, config, stat, onClose }: { request: VoiceR
         })}
         {!items.length && <li className="ex:text-ink-3 ex:py-5 ex:text-center ex:text-[12.5px]">{t("voice.empty")}</li>}
       </ul>
-      {phase.state === "local" ? (
-        <div className="ex:bg-hover ex:text-ink-2 ex:my-3 ex:flex ex:gap-2 ex:rounded-[14px] ex:px-3 ex:py-2.5 ex:text-[12.5px] ex:leading-[1.7]">
-          <Info className="ex:text-ink-3 ex:mt-[3px] ex:size-3.5 ex:shrink-0" />
-          <span>{t("voice.localReason", { message: t(phase.key) })}</span>
-        </div>
+      {aiAvailable ? (
+        phase.state === "local" ? (
+          <div className="ex:bg-hover ex:text-ink-2 ex:my-3 ex:flex ex:gap-2 ex:rounded-[14px] ex:px-3 ex:py-2.5 ex:text-[12.5px] ex:leading-[1.7]">
+            <Info className="ex:text-ink-3 ex:mt-[3px] ex:size-3.5 ex:shrink-0" />
+            <span>{t("voice.localReason", { message: t(phase.key) })}</span>
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "ex:my-3 ex:flex ex:gap-2 ex:rounded-[14px] ex:px-3 ex:py-2.5 ex:text-[12.5px] ex:leading-[1.7]",
+              organizing ? "ex:bg-hover ex:text-ink-3" : "ex:bg-accent-soft ex:text-ink-1"
+            )}
+          >
+            <Sparkles className="ex:text-accent-text ex:mt-[3px] ex:size-3.5 ex:shrink-0" />
+            <span>{organizing ? t("voice.aiWorking") : phase.advice || t("voice.adviceFallback")}</span>
+          </div>
+        )
       ) : (
-        <div
-          className={cn(
-            "ex:my-3 ex:flex ex:gap-2 ex:rounded-[14px] ex:px-3 ex:py-2.5 ex:text-[12.5px] ex:leading-[1.7]",
-            organizing ? "ex:bg-hover ex:text-ink-3" : "ex:bg-accent-soft ex:text-ink-1"
-          )}
-        >
-          <Sparkles className="ex:text-accent-text ex:mt-[3px] ex:size-3.5 ex:shrink-0" />
-          <span>{organizing ? t("voice.aiWorking") : phase.advice || t("voice.adviceFallback")}</span>
-        </div>
+        <div className="ex:h-3" />
       )}
       <PrimaryButton disabled={!items.length || missing > 0 || saving} onClick={() => void save()}>
         {missing > 0 ? t("voice.savePartial", { count: missing }) : `${organizing ? t("voice.saveNow") : t("voice.saveAll")} · ${yuan(total)}`}
