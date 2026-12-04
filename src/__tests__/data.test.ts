@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CATEGORIES, formatYuan, parseConfig, parseYuan, type Config, type Tx } from "../data/model";
 import { parseClassify, parseLine } from "../data/parse";
-import { createExpenseData, registerCollections } from "../data/store";
+import { createExpenseData, registerCollections, migrateExpenseValue } from "../data/store";
 import { dailyRoom, monthStat, monthTotals, paceStatus, samePeriodTotal, weekdayAverages } from "../data/stats";
 import { createMemoryStore } from "./memory-store";
+
+it("旧流水迁移保留金额和未知字段，不能识别的版本保持待处理", () => {
+  const input = {
+    id: "old",
+    raw: '{"cents":2801,"unknown":{"keep":true}}',
+    version: 0,
+    revision: "original",
+  };
+  expect(migrateExpenseValue(input).value).toEqual({ cents: 2801, unknown: { keep: true } });
+  expect(() => migrateExpenseValue({ ...input, version: 2 })).toThrow();
+  expect(() => migrateExpenseValue({ ...input, raw: '{"unknown":9007199254740993}' })).toThrow();
+});
 
 const cats = DEFAULT_CATEGORIES.map(c => ({ ...c }));
 

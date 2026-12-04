@@ -2,7 +2,7 @@
  * 读写层：流水存进插件记录（按日期、月份索引，按窗口分页读取），分类与固定支出存进私有存储，
  * 一句话里常写的词 → 分类的记忆也存进私有存储。
  */
-import type { JsonValue, PluginContext, PluginRecord, PluginWhere } from "@tau/plugins";
+import type { JsonValue, PluginContext, PluginRecord, PluginWhere, PluginStoredValue } from "@tau/plugins";
 import { aliasKey } from "./parse";
 import {
   OTHER,
@@ -28,10 +28,23 @@ const PAGE = 200;
 /** 测试用内存实现与宿主共用的最小接口 */
 export type ExpenseStore = Pick<PluginContext, "records" | "storage">;
 
+export function migrateExpenseValue(input: PluginStoredValue) {
+  if (input.version !== 0) throw new Error("未知的记账资料版本，原值保留");
+  const value: unknown = JSON.parse(input.raw, (_key, item) => {
+    if (typeof item === "number" && Number.isInteger(item) && !Number.isSafeInteger(item))
+      throw new Error("记账旧资料含超出精度的整数，原值保留");
+    return item;
+  });
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("记账旧资料不是对象，原值保留");
+  return { value: value as Record<string, JsonValue> };
+}
+
 export function registerCollections(context: Pick<PluginContext, "records">) {
   context.records.registerCollection({
     name: TX,
     indexes: { date: "string", month: "string", category: "string", recurringId: "string" },
+    storage: { version: 1, migrate: migrateExpenseValue },
   });
 }
 
