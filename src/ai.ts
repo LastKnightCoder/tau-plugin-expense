@@ -11,6 +11,10 @@ import type { MessageKey } from "./i18n";
 
 export type AIScope = "tip" | "review";
 
+export function isAIAvailable(ai?: Pick<PluginContext["ai"], "requestCapability"> & { readonly available?: boolean }): boolean {
+  return ai?.available !== false;
+}
+
 export function createAI(context: Pick<PluginContext, "ai">) {
   let client: Promise<PluginAICapabilityClient> | null = null;
   const model = () => {

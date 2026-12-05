@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Calendar, History, Mic, Sparkles, TriangleAlert } from "lucide-react";
 import { useI18n } from "@tau/plugins";
 import { cn, toast } from "@tau/ui";
-import { aiErrorKey, needsSetup } from "../../ai";
+import { aiErrorKey, isAIAvailable, needsSetup } from "../../ai";
 import { OTHER, addDays, dateKey, monthOf, timeKey, type Config, type Tx } from "../../data/model";
 import { parseLine } from "../../data/parse";
 import type { MonthStat } from "../../data/stats";
@@ -192,6 +192,7 @@ export function LogBar({
           today={today}
           stat={stat}
           source={picked != null ? "picked" : draft.source}
+          aiAvailable={isAIAvailable(context.ai)}
           classifying={classifying}
           aiError={aiError}
           onPick={id => setPick({ note: draft.note, category: id })}
@@ -285,6 +286,7 @@ function Preview({
   today,
   stat,
   source,
+  aiAvailable,
   classifying,
   aiError,
   onPick,
@@ -298,6 +300,7 @@ function Preview({
   today: string;
   stat: MonthStat;
   source: "picked" | "alias" | "keyword" | null;
+  aiAvailable: boolean;
   classifying: boolean;
   aiError: { key: MessageKey; setup: boolean } | null;
   onPick(id: string): void;
@@ -357,7 +360,7 @@ function Preview({
       </div>
       {showChips ? (
         <div className="ex:mt-2.5 ex:flex ex:flex-wrap ex:gap-1.5" role="radiogroup" aria-label={t("common.category")}>
-          {draft.note && !cat && (
+          {aiAvailable && draft.note && !cat && (
             <button
               type="button"
               disabled={classifying}

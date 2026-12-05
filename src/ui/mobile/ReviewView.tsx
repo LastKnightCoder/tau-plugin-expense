@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { useI18n } from "@tau/plugins";
-import { aiErrorKey, needsSetup, type AIScope, type AnalysisInput } from "../../ai";
+import { aiErrorKey, isAIAvailable, needsSetup, type AIScope, type AnalysisInput } from "../../ai";
 import type { Category } from "../../data/model";
 import type { MonthTotal } from "../../data/stats";
 import { useRuntime } from "../../runtime";
@@ -32,6 +32,7 @@ export function ReviewView({
   aiInput: AnalysisInput;
   stamp: string;
 }) {
+  const { context } = useRuntime();
   const { t, locale } = useI18n(messages);
   const [selected, setSelected] = useState(current);
   const picked = months.find(m => m.month === selected) ?? null;
@@ -71,7 +72,7 @@ export function ReviewView({
         </div>
         <WeekdayBars weekday={weekday} />
       </MCard>
-      <AICard input={aiInput} stamp={stamp} />
+      {isAIAvailable(context.ai) && <AICard input={aiInput} stamp={stamp} />}
     </div>
   );
 }

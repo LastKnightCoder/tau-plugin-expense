@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n, type PluginPageProps } from "@tau/plugins";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { Button, FadeScroll, IconButton, Loading } from "@tau/ui";
+import { isAIAvailable } from "../ai";
 import { addDays, addMonths, monthOf } from "../data/model";
 import { samePeriodTotal, weekdayAverages } from "../data/stats";
 import { useRuntime } from "../runtime";
@@ -26,7 +27,7 @@ const EXAMPLES = ["奶茶 18", "打车回家 36", "淘宝买了个台灯 129", "
 const BACKFILL_EXAMPLES = ["奶茶 18", "打车回家 36", "淘宝买了个台灯 129"];
 
 export function ExpensePage({ params, pageContext }: PluginPageProps) {
-  const { pages } = useRuntime();
+  const { pages, context } = useRuntime();
   const { t, locale } = useI18n(messages);
   const { today, time } = useNow();
   const current = monthOf(today);
@@ -206,7 +207,9 @@ export function ExpensePage({ params, pageContext }: PluginPageProps) {
                   onClearDay={() => setDay(null)}
                   onClearCategory={() => setCategory(null)}
                 />
-                <AIPanel stamp={stamp} input={{ today, now: time, config, stat, history: query.data.history, txs }} />
+                {isAIAvailable(context.ai) && (
+                  <AIPanel stamp={stamp} input={{ today, now: time, config, stat, history: query.data.history, txs }} />
+                )}
               </div>
             </div>
           </div>
