@@ -1,3 +1,4 @@
+import { observePluginStorage } from "@tau/plugins/storage-observer";
 /**
  * 插件运行时：本次启用的 context、数据层、AI 与查询缓存；组件经 useRuntime 取得。
  * 本插件的记录变化（含同步下载、其他窗口写入）时整体刷新。
@@ -33,9 +34,17 @@ export function createRuntime(context: PluginContext): ExpenseRuntime {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
   });
-  context.events.on(["record.created", "record.updated", "record.deleted", "workspace.reset"], () => {
-    void queryClient.invalidateQueries({ queryKey: EXPENSE_KEY });
-  });
+  context.events.on(
+    ["record.created", "record.updated", "record.deleted", "workspace.reset"],
+    () => {
+      void queryClient.invalidateQueries({ queryKey: EXPENSE_KEY });
+    }
+  );
+  context.register(
+    observePluginStorage(context, ["config", "aliases", "recurringPosted"], () =>
+      queryClient.invalidateQueries({ queryKey: EXPENSE_KEY })
+    )
+  );
   context.register({ dispose: () => queryClient.clear() });
   return {
     context,
@@ -49,7 +58,13 @@ export function createRuntime(context: PluginContext): ExpenseRuntime {
 
 const RuntimeContext = createContext<ExpenseRuntime | null>(null);
 
-export function RuntimeProvider({ runtime, children }: { runtime: ExpenseRuntime; children: ReactNode }) {
+export function RuntimeProvider({
+  runtime,
+  children,
+}: {
+  runtime: ExpenseRuntime;
+  children: ReactNode;
+}) {
   return (
     <RuntimeContext.Provider value={runtime}>
       <QueryClientProvider client={runtime.queryClient}>{children}</QueryClientProvider>
