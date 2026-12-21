@@ -72,7 +72,7 @@ export function TxDialog({ tx, categories, onClose }: { tx: Tx | null; categorie
                 inputMode="decimal"
                 value={amount}
                 onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, "").slice(0, 12))}
-                onKeyDown={e => e.key === "Enter" && !e.nativeEvent.isComposing && void save()}
+                onKeyDown={e => e.key === "Enter" && void save()}
                 aria-invalid={amount !== "" && cents == null}
                 className="ex:tabular-nums"
               />

@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@tau/plugins";
 import { Search, X } from "lucide-react";
-import { cn } from "@tau/ui";
+import { Input, cn } from "@tau/ui";
 import { addMonths, type Category, type Tx } from "../../data/model";
 import { isFixed } from "../../data/stats";
 import { useRuntime } from "../../runtime";
@@ -58,7 +58,8 @@ export function SearchView({
     <div className="ex:flex ex:flex-col ex:gap-3 ex:pt-1 ex:pb-6">
       <label className="ex:bg-surface ex:shadow-card ex:flex ex:h-[46px] ex:items-center ex:gap-2 ex:rounded-[23px] ex:pr-1.5 ex:pl-4">
         <Search className="ex:text-ink-3 ex:size-[17px] ex:shrink-0" />
-        <input
+        <Input
+          data-unstyled
           autoFocus
           value={query}
           onChange={e => setQuery(e.target.value.slice(0, 40))}

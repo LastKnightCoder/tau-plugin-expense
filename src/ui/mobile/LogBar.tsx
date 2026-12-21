@@ -8,7 +8,7 @@ import { useImperativeHandle, useMemo, useRef, useState, type Ref } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Calendar, History, Mic, Sparkles, TriangleAlert } from "lucide-react";
 import { useI18n } from "@tau/plugins";
-import { cn, toast } from "@tau/ui";
+import { Input, cn, toast } from "@tau/ui";
 import { aiErrorKey, isAIAvailable, needsSetup } from "../../ai";
 import { OTHER, addDays, dateKey, monthOf, timeKey, type Config, type Tx } from "../../data/model";
 import { parseLine } from "../../data/parse";
@@ -231,7 +231,8 @@ export function LogBar({
       )}
 
       <div className="ex:bg-surface ex:shadow-float ex:flex ex:min-h-[52px] ex:items-center ex:gap-1.5 ex:rounded-[24px] ex:py-1.5 ex:pr-1.5 ex:pl-4">
-        <input
+        <Input
+          data-unstyled
           ref={inputRef}
           value={text}
           enterKeyHint="send"
@@ -239,7 +240,7 @@ export function LogBar({
           onBlur={() => setFocused(false)}
           onChange={e => change(e.target.value)}
           onKeyDown={e => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            if (e.key === "Enter") {
               e.preventDefault();
               void submit();
             }

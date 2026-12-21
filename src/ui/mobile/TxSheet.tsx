@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@tau/plugins";
 import { ChevronRight, Repeat, Trash2 } from "lucide-react";
-import { toast } from "@tau/ui";
+import { Input, toast } from "@tau/ui";
 import { formatYuan, parseYuan, type Category, type Tx } from "../../data/model";
 import { EXPENSE_KEY, useRuntime } from "../../runtime";
 import { messages } from "../../i18n";
@@ -128,7 +128,8 @@ export function TxSheet({
           <div className="ex:divide-line-2 ex:divide-y">
             <label className={FIELD}>
               <span className="ex:text-ink-3 ex:w-11 ex:shrink-0">{t("txDialog.note")}</span>
-              <input
+              <Input
+                data-unstyled
                 value={note}
                 onChange={e => setNote(e.target.value.slice(0, 200))}
                 placeholder={t("txSheet.notePh")}

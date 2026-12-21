@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useI18n, useSettingsDraft, type PluginPageContext } from "@tau/plugins";
 import { ChevronRight, History, Plus, Trash2 } from "lucide-react";
-import { Loading, cn, toast } from "@tau/ui";
+import { Input, Loading, cn, toast } from "@tau/ui";
 import {
   MAX_CATEGORIES,
   OTHER,
@@ -337,7 +337,8 @@ function CategorySheet({
           <div className="ex:divide-line-2 ex:mt-1 ex:divide-y">
             <label className={ROW}>
               <span className="ex:text-ink-3 ex:w-14 ex:shrink-0">{t("settings.nameField")}</span>
-              <input
+              <Input
+                data-unstyled
                 value={name}
                 maxLength={12}
                 onChange={e => setName(e.target.value)}
@@ -463,7 +464,8 @@ function RecurringSheet({
           <div className="ex:divide-line-2 ex:mt-1 ex:divide-y">
             <label className={ROW}>
               <span className="ex:text-ink-3 ex:w-14 ex:shrink-0">{t("settings.nameField")}</span>
-              <input
+              <Input
+                data-unstyled
                 value={note}
                 maxLength={40}
                 onChange={e => setNote(e.target.value)}
@@ -483,7 +485,8 @@ function RecurringSheet({
             </button>
             <label className={ROW}>
               <span className="ex:text-ink-3 ex:w-14 ex:shrink-0">{t("settings.monthlyPrefix")}</span>
-              <input
+              <Input
+                data-unstyled
                 inputMode="numeric"
                 value={day}
                 onChange={e => setDay(e.target.value.replace(/[^\d]/g, "").slice(0, 2))}

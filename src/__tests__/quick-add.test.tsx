@@ -36,6 +36,7 @@ vi.mock("../runtime", () => ({
   useRuntime: () => runtime,
 }));
 vi.mock("@tau/ui", () => ({
+  Input: "input",
   Button: ({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...props}>{children}</button>
   ),

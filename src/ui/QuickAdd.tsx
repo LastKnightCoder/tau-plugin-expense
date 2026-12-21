@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { SendHorizontal, Sparkles } from "lucide-react";
-import { Button, IconButton, Spinner, cn, toast } from "@tau/ui";
+import { Input, Button, IconButton, Spinner, cn, toast } from "@tau/ui";
 import { useI18n } from "@tau/plugins";
 import { aiErrorKey, isAIAvailable, needsSetup } from "../ai";
 import { addDays, dateKey, formatYuan, timeKey, type Config } from "../data/model";
@@ -115,12 +115,12 @@ export function QuickAdd({
   return (
     <div className="ex:flex ex:flex-col ex:gap-2.5">
       <div className="ex:bg-hover ex:focus-within:bg-surface ex:flex ex:h-10 ex:items-center ex:gap-2 ex:rounded-[12px] ex:pr-1.5 ex:pl-3 ex:transition-[box-shadow,background] ex:duration-150 ex:ease-tau-out ex:focus-within:shadow-[inset_0_0_0_1.5px_var(--tau-accent)]">
-        <input
+        <Input
+          data-unstyled
           ref={inputRef}
           value={text}
           onChange={e => change(e.target.value)}
           onKeyDown={e => {
-            if (e.nativeEvent.isComposing) return;
             if (e.key === "Enter") {
               e.preventDefault();
               void submit();
